@@ -163,14 +163,67 @@ function removeFood(id){diary[todayKey()]=dayFoods().filter(f=>f.id!==id);saveDi
 function saveGoals(){goals={cal:+$('goalCal').value||2000,protein:+$('goalProtein').value||120,carbs:+$('goalCarbs').value||220,fat:+$('goalFat').value||65};localStorage.setItem('ns-goals',JSON.stringify(goals));render();toast('Goals saved')}
 function fillGoals(){$('goalCal').value=goals.cal;$('goalProtein').value=goals.protein;$('goalCarbs').value=goals.carbs;$('goalFat').value=goals.fat}
 async function lookupBarcode(code){$('scanStatus').textContent='Looking up product…';try{let r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,serving_size,nutriments,image_url`);if(!r.ok)throw Error('Network error');let j=await r.json();if(j.status!==1||!j.product)throw Error('Product not found in database');let p=j.product,n=p.nutriments||{};let cal=+(n['energy-kcal_100g']??(n['energy_100g']?n['energy_100g']/4.184:0))||0;pendingProduct={name:p.product_name||'Unknown product',brand:p.brands||'',barcode:code,per100:{cal,protein:+n.proteins_100g||0,carbs:+n.carbohydrates_100g||0,fat:+n.fat_100g||0}};closeScanner();openProduct();}catch(e){$('scanStatus').textContent=e.message==='Product not found in database'?'We couldn’t find that barcode. Try searching by name or add the food manually.':'Could not reach the food database. Check your connection and try again.'}}
-async function searchFood(){let q=$('searchInput').value.trim();if(!q)return;$('searchResults').innerHTML='<p class="note">Searching…</p>';try{let u='https://world.openfoodfacts.org/cgi/search.pl?'+new URLSearchParams({search_terms:q,search_simple:1,action:'process_json',page_size:8,json:1,fields:'product_name,brands,serving_size,nutriments,code'});let r=await fetch(u);let j=await r.json();let ps=(j.products||[]).filter(p=>p.product_name);$('searchResults').innerHTML=ps.length?ps.map((p,i)=>`<button class="foodrow" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0" onclick="selectSearch(${i})"><span><b>${esc(p.product_name)}</b><span class="fooddetail" style="display:block">${esc(p.brands||'')}</span></span><span>＋</span></button>`).join(''):'<p class="note">No matching foods found.</p>';window.searchProducts=ps}catch(e){$('searchResults').innerHTML='<p class="note">Search unavailable. Try again or add food manually.</p>'}}
+const commonFoods=[
+ {product_name:'Banana, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':89,proteins_100g:1.09,carbohydrates_100g:22.84,fat_100g:0.33}},
+ {product_name:'Apple, with skin, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':52,proteins_100g:0.26,carbohydrates_100g:13.81,fat_100g:0.17}},
+ {product_name:'Orange, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':47,proteins_100g:0.94,carbohydrates_100g:11.75,fat_100g:0.12}},
+ {product_name:'Strawberries, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':32,proteins_100g:0.67,carbohydrates_100g:7.68,fat_100g:0.3}},
+ {product_name:'Blueberries, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':57,proteins_100g:0.74,carbohydrates_100g:14.49,fat_100g:0.33}},
+ {product_name:'Avocado, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':160,proteins_100g:2,carbohydrates_100g:8.53,fat_100g:14.66}},
+ {product_name:'Egg, whole, cooked',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':155,proteins_100g:12.58,carbohydrates_100g:1.12,fat_100g:10.61}},
+ {product_name:'Chicken breast, cooked, skinless',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':165,proteins_100g:31,carbohydrates_100g:0,fat_100g:3.6}},
+ {product_name:'White rice, cooked',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':130,proteins_100g:2.69,carbohydrates_100g:28.17,fat_100g:0.28}},
+ {product_name:'Broccoli, raw',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':34,proteins_100g:2.82,carbohydrates_100g:6.64,fat_100g:0.37}},
+ {product_name:'Oats, dry',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':389,proteins_100g:16.9,carbohydrates_100g:66.27,fat_100g:6.9}},
+ {product_name:'Whole milk',brands:'Generic food · per 100 g',nutriments:{'energy-kcal_100g':61,proteins_100g:3.15,carbohydrates_100g:4.8,fat_100g:3.25}}
+];
+async function searchFood(){
+ const q=$('searchInput').value.trim();if(!q){$('searchResults').innerHTML='<p class="note">Type a food name first.</p>';return;}
+ $('searchResults').innerHTML='<p class="note">Searching foods…</p>';
+ const norm=s=>String(s||'').toLowerCase();
+ const local=commonFoods.filter(p=>norm(p.product_name).includes(norm(q))||norm(q).split(/\s+/).every(w=>norm(p.product_name).includes(w)));
+ let remote=[];let networkFailed=false;
+ try{
+  const url='https://world.openfoodfacts.org/api/v2/search?'+new URLSearchParams({search_terms:q,page_size:12,fields:'product_name,brands,serving_size,nutriments,code'});
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();remote=(data.products||[]).filter(p=>p.product_name);
+ }catch(err){networkFailed=true;}
+ const seen=new Set();const products=[];
+ for(const p of [...local,...remote]){const key=norm(p.product_name)+'|'+norm(p.brands);if(!seen.has(key)){seen.add(key);products.push(p);}}
+ window.searchProducts=products;
+ if(products.length){
+  $('searchResults').innerHTML=(networkFailed?'<p class="note">Showing built-in foods. Online packaged-food search is unavailable right now.</p>':'')+products.slice(0,15).map((p,i)=>`<button class="foodrow" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0" onclick="selectSearch(${i})"><span><b>${esc(p.product_name)}</b><span class="fooddetail" style="display:block">${esc(p.brands||'')}</span></span><span>＋</span></button>`).join('');
+ }else if(networkFailed){$('searchResults').innerHTML='<p class="note">Could not connect to the online food database, and this food is not in the built-in list. Check your connection or add it manually.</p>';}
+ else{$('searchResults').innerHTML='<p class="note">No matching foods found. Try another spelling or add the food manually.</p>';}
+}
 function productFrom(p){let n=p.nutriments||{};return {name:p.product_name||'Food item',brand:p.brands||'',barcode:p.code||'',per100:{cal:+(n['energy-kcal_100g']??0)||0,protein:+n.proteins_100g||0,carbs:+n.carbohydrates_100g||0,fat:+n.fat_100g||0}}}
 function selectSearch(i){pendingProduct=productFrom(window.searchProducts[i]);openProduct()}
 function openProduct(){$('foodModalTitle').textContent=pendingProduct.name;$('foodModalBrand').textContent=pendingProduct.brand;$('portion').value=100;$('productFacts').innerHTML=`Nutrition values per 100 g<br><b>${Math.round(pendingProduct.per100.cal)} kcal</b> · Protein ${fmt(pendingProduct.per100.protein)}g · Carbs ${fmt(pendingProduct.per100.carbs)}g · Fat ${fmt(pendingProduct.per100.fat)}g`;$('foodModal').classList.add('open');updatePortionPreview()}
 function closeFoodModal(){$('foodModal').classList.remove('open')}
 function updatePortionPreview(){if(!pendingProduct)return;let x=Math.max(0,+$('portion').value||0)/100,n=pendingProduct.per100;$('portionPreview').innerHTML=`<b>${Math.round(n.cal*x)} kcal</b><br><span class="note">Protein ${fmt(n.protein*x)}g · Carbs ${fmt(n.carbs*x)}g · Fat ${fmt(n.fat*x)}g</span>`}
 function confirmProduct(){let amount=Math.max(1,+$('portion').value||100),x=amount/100,n=pendingProduct.per100;addFood({id:crypto.randomUUID(),name:pendingProduct.name,brand:pendingProduct.brand,barcode:pendingProduct.barcode,amount,cal:n.cal*x,protein:n.protein*x,carbs:n.carbs*x,fat:n.fat*x,meal:$('productMeal').value});closeFoodModal();showScreen('diary')}
-async function openScanner(){if(!window.isSecureContext){toast('Camera scanning needs a secure HTTPS website');return}if(!window.Html5Qrcode){toast('Scanner is loading. Try again in a moment.');return}$('scannerModal').classList.add('open');$('scanStatus').textContent='Starting camera…';try{scanner=new Html5Qrcode('reader');let cams=await Html5Qrcode.getCameras();if(!cams.length)throw Error('No camera found');let cam=cams.find(c=>/back|rear|environment/i.test(c.label))||cams[cams.length-1];await scanner.start(cam.id,{fps:10,qrbox:{width:260,height:150},aspectRatio:1.4,formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128]},code=>{if(scannerBusy)return;scannerBusy=true;lookupBarcode(code).finally(()=>scannerBusy=false)},()=>{});$('scanStatus').textContent='Camera ready. Point it at a product barcode.'}catch(e){$('scanStatus').textContent='Camera could not start. Allow camera access in Safari and try again.'}}
+async function openScanner(){
+ if(!window.isSecureContext){toast('Camera scanning needs a secure HTTPS website');return}
+ if(!window.Html5Qrcode){toast('Scanner is loading. Refresh the page and try again.');return}
+ $('scannerModal').classList.add('open');$('scanStatus').textContent='Requesting the rear camera…';
+ const config={fps:12,qrbox:(viewWidth,viewHeight)=>({width:Math.min(320,Math.floor(viewWidth*0.88)),height:Math.min(180,Math.floor(viewHeight*0.42))}),aspectRatio:1.4,formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128]};
+ const onScan=code=>{if(scannerBusy)return;scannerBusy=true;lookupBarcode(code).finally(()=>scannerBusy=false)};
+ try{
+  scanner=new Html5Qrcode('reader');
+  try{await scanner.start({facingMode:'environment'},config,onScan,()=>{});}
+  catch(firstError){
+   const cams=await Html5Qrcode.getCameras();
+   if(!cams.length)throw firstError;
+   const rear=cams.find(c=>/back|rear|environment/i.test(c.label));
+   await scanner.start((rear||cams[cams.length-1]).id,config,onScan,()=>{});
+  }
+  $('scanStatus').textContent='Camera ready. Hold the barcode steady inside the frame.';
+ }catch(e){
+  $('scanStatus').textContent='Camera could not start. Check Safari camera permission, close other apps using the camera, then try again.';
+  console.error('NutriSimple scanner error:',e);
+ }
+}
 async function closeScanner(){$('scannerModal').classList.remove('open');if(scanner){try{if(scanner.isScanning)await scanner.stop();await scanner.clear()}catch(e){}scanner=null}}
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 fillGoals();render();
