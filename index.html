@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="NutriSimple">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>NutriSimple</title>
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#20211e;--muted:#85877f;--line:#e8e9e3;--soft:#f0f1eb;--accent:#30352c;--radius:22px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{max-width:560px;margin:0 auto;min-height:100vh}
+header{padding:calc(18px + env(safe-area-inset-top)) 22px 12px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:750;font-size:21px;letter-spacing:-.7px}.date{font-size:13px;color:var(--muted);margin-top:4px}
+main{padding:10px 18px 30px}.screen{display:none}.screen.active{display:block}
+h1{font-size:29px;letter-spacing:-1.1px;margin:8px 0 18px}h2{font-size:18px;letter-spacing:-.4px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:19px;margin-bottom:14px}
+.kcalrow{display:flex;justify-content:space-between;align-items:flex-start}.big{font-size:43px;font-weight:750;letter-spacing:-2px;line-height:1.1}.sub{font-size:13px;color:var(--muted)}
+.track{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:16px 0 13px}.fill{height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .2s}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--soft);border-radius:15px;padding:12px 10px}.stat b{display:block;font-size:19px}.stat span{font-size:12px;color:var(--muted)}
+.meal{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.meal:last-child{border:0}.mealname{font-weight:650}.mealmeta{font-size:12px;color:var(--muted);margin-top:4px}
+.foodrow{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.foodrow:first-child{border-top:0}.foodname{font-weight:600}.fooddetail{font-size:12px;color:var(--muted);margin-top:3px}
+.btn{border:0;background:var(--accent);color:white;border-radius:15px;padding:14px 17px;font-weight:650;width:100%}.btn.secondary{background:var(--soft);color:var(--ink)}.btn.small{width:auto;padding:9px 12px;font-size:13px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:5}
+.navinner{width:min(560px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.navbtn{border:0;background:transparent;color:var(--muted);font-size:11px;padding:7px 2px;border-radius:12px}.navbtn .ico{font-size:20px;display:block;margin-bottom:3px}.navbtn.active{color:var(--ink);background:var(--soft);font-weight:700}
+.field{width:100%;border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px;color:var(--ink);outline:none}.field:focus{border-color:#999}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.label{font-size:12px;color:var(--muted);display:block;margin:0 0 6px 2px}.formrow{margin-bottom:13px}
+.segment{display:flex;gap:7px;overflow:auto;padding-bottom:4px}.pill{border:1px solid var(--line);background:white;padding:9px 13px;border-radius:99px;white-space:nowrap;font-size:13px}.pill.selected{background:var(--accent);color:white;border-color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.empty{text-align:center;padding:22px 10px;color:var(--muted);font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(20,22,18,.45);z-index:10;display:none;align-items:flex-end;justify-content:center}.modal.open{display:flex}.sheet{background:var(--bg);width:min(560px,100%);max-height:90vh;overflow:auto;border-radius:26px 26px 0 0;padding:22px 18px calc(25px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.close{border:0;background:var(--soft);border-radius:50%;width:34px;height:34px;font-size:18px}
+#reader{width:100%;overflow:hidden;border-radius:16px;background:#111;min-height:220px}#reader video{border-radius:16px}.result{background:var(--soft);border-radius:14px;padding:13px;margin:12px 0}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#262821;color:white;padding:11px 16px;border-radius:99px;font-size:13px;display:none;z-index:20;max-width:90%;text-align:center}
+a{color:inherit}.topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+@media(min-width:600px){body{padding-top:18px}.app{background:var(--bg)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="brand">nutri<span style="font-weight:400">simple</span></div><div class="date" id="todayDate"></div></div><div style="font-size:24px">◌</div></header>
+<main>
+<section class="screen active" id="home">
+  <h1>Today</h1>
+  <div class="card">
+    <div class="kcalrow"><div><div class="sub">Calories eaten</div><div class="big" id="calTotal">0</div></div><div style="text-align:right"><div class="sub">Daily goal</div><b id="calGoalLabel">2,000 kcal</b></div></div>
+    <div class="track"><div class="fill" id="calFill"></div></div>
+    <div class="kcalrow"><span class="sub" id="remaining">2,000 kcal remaining</span><span class="sub" id="percent">0%</span></div>
+  </div>
+  <div class="topline"><h2>Macros</h2><span class="sub">Today's progress</span></div>
+  <div class="stats card" style="padding:12px">
+    <div class="stat"><b id="proteinTotal">0g</b><span>Protein</span><div class="track"><div class="fill" id="proteinFill"></div></div><span id="proteinGoalLabel">Goal 120g</span></div>
+    <div class="stat"><b id="carbsTotal">0g</b><span>Carbs</span><div class="track"><div class="fill" id="carbsFill"></div></div><span id="carbsGoalLabel">Goal 220g</span></div>
+    <div class="stat"><b id="fatTotal">0g</b><span>Fat</span><div class="track"><div class="fill" id="fatFill"></div></div><span id="fatGoalLabel">Goal 65g</span></div>
+  </div>
+  <div class="topline" style="margin-top:22px"><h2>Food diary</h2><button class="btn small secondary" onclick="showScreen('diary')">View all</button></div>
+  <div class="card" id="homeMeals"></div>
+  <div class="actions"><button class="btn" onclick="showScreen('add')">＋ Add food</button><button class="btn secondary" onclick="openScanner()">▦ Scan barcode</button></div>
+</section>
+
+<section class="screen" id="diary">
+  <h1>Food diary</h1>
+  <div class="card"><div class="topline"><b id="diaryDate"></b><span class="sub" id="diaryCalories">0 kcal</span></div><div id="diaryMeals"></div></div>
+  <button class="btn" onclick="showScreen('add')">＋ Add food</button>
+</section>
+
+<section class="screen" id="add">
+  <h1>Add food</h1>
+  <div class="card">
+    <h2>Scan a product</h2><p class="note">Scan the barcode on packaged food to look up its nutrition information.</p>
+    <button class="btn" onclick="openScanner()">▦ Open barcode scanner</button>
+  </div>
+  <div class="card">
+    <h2>Search foods</h2>
+    <div class="formrow"><input id="searchInput" class="field" placeholder="Search a food or brand" onkeydown="if(event.key==='Enter')searchFood()"></div>
+    <button class="btn secondary" onclick="searchFood()">Search food database</button>
+    <div id="searchResults"></div>
+  </div>
+  <div class="card">
+    <h2>Quick add manually</h2>
+    <div class="formrow"><label class="label">Food name</label><input id="manualName" class="field" placeholder="e.g. Banana"></div>
+    <div class="formgrid">
+      <div class="formrow"><label class="label">Calories</label><input id="manualCal" class="field" type="number" min="0" placeholder="105"></div>
+      <div class="formrow"><label class="label">Protein (g)</label><input id="manualProtein" class="field" type="number" min="0" placeholder="1.3"></div>
+      <div class="formrow"><label class="label">Carbs (g)</label><input id="manualCarbs" class="field" type="number" min="0" placeholder="27"></div>
+      <div class="formrow"><label class="label">Fat (g)</label><input id="manualFat" class="field" type="number" min="0" placeholder="0.4"></div>
+    </div>
+    <div class="formrow"><label class="label">Meal</label><select id="manualMeal" class="field"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+    <button class="btn" onclick="addManual()">Add to diary</button>
+  </div>
+</section>
+
+<section class="screen" id="profile">
+  <h1>Your goals</h1>
+  <div class="card">
+    <h2>Daily nutrition targets</h2>
+    <div class="formrow"><label class="label">Calories (kcal)</label><input id="goalCal" class="field" type="number" min="1"></div>
+    <div class="formgrid">
+      <div class="formrow"><label class="label">Protein (g)</label><input id="goalProtein" class="field" type="number" min="1"></div>
+      <div class="formrow"><label class="label">Carbs (g)</label><input id="goalCarbs" class="field" type="number" min="1"></div>
+      <div class="formrow"><label class="label">Fat (g)</label><input id="goalFat" class="field" type="number" min="1"></div>
+    </div>
+    <button class="btn" onclick="saveGoals()">Save goals</button>
+  </div>
+  <div class="card"><h2>About NutriSimple</h2><p class="note">A simple food diary to help you understand your daily nutrition. Product data is provided by Open Food Facts. Nutrition information may be incomplete; check package labels when accuracy matters.</p><p class="note">Your diary and goals are saved in this browser on this device. Clearing Safari website data can erase them.</p></div>
+</section>
+</main>
+<nav><div class="navinner">
+<button class="navbtn active" data-screen="home" onclick="showScreen('home')"><span class="ico">⌂</span>Today</button>
+<button class="navbtn" data-screen="diary" onclick="showScreen('diary')"><span class="ico">▤</span>Diary</button>
+<button class="navbtn" data-screen="add" onclick="showScreen('add')"><span class="ico">＋</span>Add food</button>
+<button class="navbtn" data-screen="profile" onclick="showScreen('profile')"><span class="ico">○</span>Goals</button>
+</div></nav>
+</div>
+
+<div class="modal" id="scannerModal"><div class="sheet">
+  <div class="sheethead"><div><b>Scan barcode</b><div class="sub">Hold the barcode inside the frame</div></div><button class="close" onclick="closeScanner()">×</button></div>
+  <div id="reader"></div><p class="note" style="margin-top:12px">Camera access requires permission and a secure HTTPS website. If scanning doesn't start, allow camera access in Safari settings.</p>
+  <div id="scanStatus" class="note"></div>
+</div></div>
+
+<div class="modal" id="foodModal"><div class="sheet">
+  <div class="sheethead"><div><b id="foodModalTitle">Add product</b><div class="sub" id="foodModalBrand"></div></div><button class="close" onclick="closeFoodModal()">×</button></div>
+  <div class="result" id="productFacts"></div>
+  <div class="formrow"><label class="label">Amount (grams or ml)</label><input id="portion" class="field" type="number" min="1" value="100" oninput="updatePortionPreview()"></div>
+  <div class="formrow"><label class="label">Add to meal</label><select id="productMeal" class="field"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+  <div class="result" id="portionPreview"></div>
+  <button class="btn" onclick="confirmProduct()">Add to diary</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const todayKey=()=>new Date().toLocaleDateString('en-CA');
+const defaultGoals={cal:2000,protein:120,carbs:220,fat:65};
+let goals=JSON.parse(localStorage.getItem('ns-goals')||'null')||defaultGoals;
+let diary=JSON.parse(localStorage.getItem('ns-diary')||'{}');
+let pendingProduct=null, scanner=null, scannerBusy=false;
+const meals=['Breakfast','Lunch','Dinner','Snacks'];
+function dayFoods(){return diary[todayKey()]||[]}
+function saveDiary(){localStorage.setItem('ns-diary',JSON.stringify(diary))}
+function totals(){return dayFoods().reduce((a,f)=>{a.cal+=+f.cal||0;a.protein+=+f.protein||0;a.carbs+=+f.carbs||0;a.fat+=+f.fat||0;return a},{cal:0,protein:0,carbs:0,fat:0})}
+function fmt(n){return Math.round(n*10)/10}
+function render(){
+ const t=totals(), rem=goals.cal-t.cal;
+ $('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ $('calTotal').textContent=Math.round(t.cal).toLocaleString();$('calGoalLabel').textContent=goals.cal.toLocaleString()+' kcal';
+ $('calFill').style.width=Math.min(100,t.cal/goals.cal*100)+'%';$('remaining').textContent=(rem>=0?Math.round(rem).toLocaleString()+' kcal remaining':Math.round(-rem).toLocaleString()+' kcal over goal');$('percent').textContent=Math.round(t.cal/goals.cal*100)+'%';
+ [['protein',t.protein,goals.protein],['carbs',t.carbs,goals.carbs],['fat',t.fat,goals.fat]].forEach(([k,v,g])=>{$(k+'Total').textContent=Math.round(v)+'g';$(k+'GoalLabel').textContent='Goal '+g+'g';$(k+'Fill').style.width=Math.min(100,v/g*100)+'%'});
+ $('homeMeals').innerHTML=meals.map(m=>{let fs=dayFoods().filter(f=>f.meal===m),c=fs.reduce((s,f)=>s+f.cal,0);return `<div class="meal"><div><div class="mealname">${m}</div><div class="mealmeta">${fs.length?fs.length+' item'+(fs.length===1?'':'s'):'No food logged'}</div></div><b>${Math.round(c)} kcal</b></div>`}).join('');
+ $('diaryDate').textContent=new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});$('diaryCalories').textContent=Math.round(t.cal)+' kcal';
+ $('diaryMeals').innerHTML=meals.map(m=>{let fs=dayFoods().filter(f=>f.meal===m),c=fs.reduce((s,f)=>s+f.cal,0);return `<div class="meal"><div class="mealname">${m}</div><b>${Math.round(c)} kcal</b></div>${fs.length?fs.map(f=>`<div class="foodrow"><div><div class="foodname">${esc(f.name)}</div><div class="fooddetail">${f.amount?fmt(f.amount)+' g · ':''}P ${fmt(f.protein)}g · C ${fmt(f.carbs)}g · F ${fmt(f.fat)}g</div></div><div style="text-align:right"><b>${Math.round(f.cal)} kcal</b><button class="note" style="display:block;border:0;background:none;padding:5px 0 0" onclick="removeFood('${f.id}')">Remove</button></div></div>`).join(''):'<div class="empty">Nothing logged yet</div>'}`}).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showScreen(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));if(id==='diary'||id==='home')render();window.scrollTo(0,0)}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
+function addManual(){let name=$('manualName').value.trim();if(!name){toast('Enter a food name first');return}let f={id:crypto.randomUUID(),name,cal:+$('manualCal').value||0,protein:+$('manualProtein').value||0,carbs:+$('manualCarbs').value||0,fat:+$('manualFat').value||0,meal:$('manualMeal').value};addFood(f);['manualName','manualCal','manualProtein','manualCarbs','manualFat'].forEach(id=>$(id).value='');showScreen('diary')}
+function addFood(f){let k=todayKey();diary[k]=diary[k]||[];diary[k].push(f);saveDiary();render();toast('Added to your diary')}
+function removeFood(id){diary[todayKey()]=dayFoods().filter(f=>f.id!==id);saveDiary();render()}
+function saveGoals(){goals={cal:+$('goalCal').value||2000,protein:+$('goalProtein').value||120,carbs:+$('goalCarbs').value||220,fat:+$('goalFat').value||65};localStorage.setItem('ns-goals',JSON.stringify(goals));render();toast('Goals saved')}
+function fillGoals(){$('goalCal').value=goals.cal;$('goalProtein').value=goals.protein;$('goalCarbs').value=goals.carbs;$('goalFat').value=goals.fat}
+async function lookupBarcode(code){$('scanStatus').textContent='Looking up product…';try{let r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,serving_size,nutriments,image_url`);if(!r.ok)throw Error('Network error');let j=await r.json();if(j.status!==1||!j.product)throw Error('Product not found in database');let p=j.product,n=p.nutriments||{};let cal=+(n['energy-kcal_100g']??(n['energy_100g']?n['energy_100g']/4.184:0))||0;pendingProduct={name:p.product_name||'Unknown product',brand:p.brands||'',barcode:code,per100:{cal,protein:+n.proteins_100g||0,carbs:+n.carbohydrates_100g||0,fat:+n.fat_100g||0}};closeScanner();openProduct();}catch(e){$('scanStatus').textContent=e.message==='Product not found in database'?'We couldn’t find that barcode. Try searching by name or add the food manually.':'Could not reach the food database. Check your connection and try again.'}}
+async function searchFood(){let q=$('searchInput').value.trim();if(!q)return;$('searchResults').innerHTML='<p class="note">Searching…</p>';try{let u='https://world.openfoodfacts.org/cgi/search.pl?'+new URLSearchParams({search_terms:q,search_simple:1,action:'process_json',page_size:8,json:1,fields:'product_name,brands,serving_size,nutriments,code'});let r=await fetch(u);let j=await r.json();let ps=(j.products||[]).filter(p=>p.product_name);$('searchResults').innerHTML=ps.length?ps.map((p,i)=>`<button class="foodrow" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0" onclick="selectSearch(${i})"><span><b>${esc(p.product_name)}</b><span class="fooddetail" style="display:block">${esc(p.brands||'')}</span></span><span>＋</span></button>`).join(''):'<p class="note">No matching foods found.</p>';window.searchProducts=ps}catch(e){$('searchResults').innerHTML='<p class="note">Search unavailable. Try again or add food manually.</p>'}}
+function productFrom(p){let n=p.nutriments||{};return {name:p.product_name||'Food item',brand:p.brands||'',barcode:p.code||'',per100:{cal:+(n['energy-kcal_100g']??0)||0,protein:+n.proteins_100g||0,carbs:+n.carbohydrates_100g||0,fat:+n.fat_100g||0}}}
+function selectSearch(i){pendingProduct=productFrom(window.searchProducts[i]);openProduct()}
+function openProduct(){$('foodModalTitle').textContent=pendingProduct.name;$('foodModalBrand').textContent=pendingProduct.brand;$('portion').value=100;$('productFacts').innerHTML=`Nutrition values per 100 g<br><b>${Math.round(pendingProduct.per100.cal)} kcal</b> · Protein ${fmt(pendingProduct.per100.protein)}g · Carbs ${fmt(pendingProduct.per100.carbs)}g · Fat ${fmt(pendingProduct.per100.fat)}g`;$('foodModal').classList.add('open');updatePortionPreview()}
+function closeFoodModal(){$('foodModal').classList.remove('open')}
+function updatePortionPreview(){if(!pendingProduct)return;let x=Math.max(0,+$('portion').value||0)/100,n=pendingProduct.per100;$('portionPreview').innerHTML=`<b>${Math.round(n.cal*x)} kcal</b><br><span class="note">Protein ${fmt(n.protein*x)}g · Carbs ${fmt(n.carbs*x)}g · Fat ${fmt(n.fat*x)}g</span>`}
+function confirmProduct(){let amount=Math.max(1,+$('portion').value||100),x=amount/100,n=pendingProduct.per100;addFood({id:crypto.randomUUID(),name:pendingProduct.name,brand:pendingProduct.brand,barcode:pendingProduct.barcode,amount,cal:n.cal*x,protein:n.protein*x,carbs:n.carbs*x,fat:n.fat*x,meal:$('productMeal').value});closeFoodModal();showScreen('diary')}
+async function openScanner(){if(!window.isSecureContext){toast('Camera scanning needs a secure HTTPS website');return}if(!window.Html5Qrcode){toast('Scanner is loading. Try again in a moment.');return}$('scannerModal').classList.add('open');$('scanStatus').textContent='Starting camera…';try{scanner=new Html5Qrcode('reader');let cams=await Html5Qrcode.getCameras();if(!cams.length)throw Error('No camera found');let cam=cams.find(c=>/back|rear|environment/i.test(c.label))||cams[cams.length-1];await scanner.start(cam.id,{fps:10,qrbox:{width:260,height:150},aspectRatio:1.4,formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128]},code=>{if(scannerBusy)return;scannerBusy=true;lookupBarcode(code).finally(()=>scannerBusy=false)},()=>{});$('scanStatus').textContent='Camera ready. Point it at a product barcode.'}catch(e){$('scanStatus').textContent='Camera could not start. Allow camera access in Safari and try again.'}}
+async function closeScanner(){$('scannerModal').classList.remove('open');if(scanner){try{if(scanner.isScanning)await scanner.stop();await scanner.clear()}catch(e){}scanner=null}}
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+fillGoals();render();
+</script>
+</body></html>
